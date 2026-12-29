@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111214">
+<title>LEANDRO SPACE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111214;color:#f5f5f5;font-family:-apple-system,Arial,sans-serif;padding:22px 17px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:27px;letter-spacing:-1px}
+h1 span{color:#999}
+small,.muted{color:#999}
+.card{background:#202226;border:1px solid #383a3e;border-radius:20px;padding:20px;margin:17px 0}
+.balance{font-size:37px;font-weight:750;margin:15px 0}
+.stats{display:flex;justify-content:space-between;gap:12px}
+button{border:0;border-radius:12px;padding:13px;background:#eee;color:#111;font-weight:650;font-size:14px}
+input,select{width:100%;padding:13px;margin:7px 0 13px;background:#141518;border:1px solid #414348;border-radius:10px;color:white;font-size:15px}
+label{font-size:13px;color:#bbb}
+nav{display:flex;overflow:auto;gap:7px;margin:20px 0}
+nav button{white-space:nowrap;background:#292b2f;color:white}
+nav button.active{background:#eee;color:#111}
+section{display:none}
+section.active{display:block}
+h2{font-size:21px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #383a3e}
+.green{color:#a7d8b5}
+.red{color:#e0aaaa}
+.full{width:100%}
+.goal{padding:15px 0;border-bottom:1px solid #444}
+progress{width:100%;height:9px;accent-color:#eee}
+canvas{width:100%;height:180px}
+</style>
+</head>
+<body>
+
+<header>
+<div>
+<small>PERSONAL FINANCE</small>
+<h1>LEANDRO<span>.</span></h1>
+</div>
+<button onclick="lock()">Bloquear</button>
+</header>
+
+<div class="card">
+<small>SALDO DISPONÍVEL</small>
+<div class="balance" id="balance">0,00 €</div>
+<div class="stats">
+<div><small>↑ Receitas</small><p id="income">0,00 €</p></div>
+<div><small>↓ Despesas</small><p id="expenses">0,00 €</p></div>
+</div>
+</div>
+
+<nav>
+<button class="active" onclick="tab('home',this)">Resumo</button>
+<button onclick="tab('moves',this)">Movimentos</button>
+<button onclick="tab('calendar',this)">Calendário</button>
+<button onclick="tab('goals',this)">Poupanças</button>
+<button onclick="tab('security',this)">Proteção</button>
+</nav>
+
+<section id="home" class="active">
+<h2>Visão geral</h2>
+<div class="card">
+<h3>Despesas por categoria</h3>
+<canvas id="chart" width="600" height="180"></canvas>
+<div id="legend" class="muted"></div>
+</div>
+<div class="card">
+<h3>Movimentos recentes</h3>
+<div id="recent">Ainda sem movimentos.</div>
+</div>
+</section>
+
+<section id="moves">
+<h2>Novo movimento</h2>
+<div class="card">
+<form id="moveForm">
+<label>Tipo</label>
+<select id="type"><option>Despesa</option><option>Receita</option></select>
+<label>Descrição</label>
+<input id="description" placeholder="Ex.: Transporte" required>
+<label>Valor (€)</label>
+<input id="amount" type="number" min="0.01" step="0.01" required>
+<label>Categoria</label>
+<select id="category">
+<option>Alimentação</option><option>Transportes</option>
+<option>Compras</option><option>Lazer</option>
+<option>Salário</option><option>Educação</option>
+<option>Casa</option><option>Outros</option>
+</select>
+<label>Data</label>
+<input id="date" type="date" required>
+<button class="full">Guardar movimento</button>
+</form>
+</div>
+<h2>Histórico</h2>
+<div class="card" id="history">Ainda sem movimentos.</div>
+</section>
+
+<section id="calendar">
+<h2>Calendário de movimentos</h2>
+<div class="card">
+<label>Escolher data</label>
+<input id="calendarDate" type="date">
+<div id="calendarList"></div>
+</div>
+</section>
+
+<section id="goals">
+<h2>Objetivos de poupança</h2>
+<div class="card">
+<form id="goalForm">
+<label>Nome do objetivo</label>
+<input id="goalName" placeholder="Ex.: Computador" required>
+<label>Valor pretendido (€)</label>
+<input id="goalTarget" type="number" min="0.01" step="0.01" required>
+<button class="full">Criar objetivo</button>
+</form>
+</div>
+<div class="card" id="goalList">Ainda sem objetivos.</div>
+</section>
+
+<section id="security">
+<h2>Proteção e privacidade</h2>
+<div class="card">
+<h3>Bloqueio por PIN</h3>
+<p class="muted">Cria um PIN de seis números.</p>
+<input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="Novo PIN">
+<button onclick="setPin()">Guardar PIN</button>
+<p id="pinStatus" class="muted"></p>
+</div>
+<div class="card">
+<h3>Cópia de segurança</h3>
+<button onclick="backup()">Exportar cópia</button>
+<p class="muted">Também podes recuperar uma cópia JSON.</p>
+<input type="file" id="restore" accept=".json">
+</div>
+<div class="card">
+<h3>Dados locais</h3>
+<p class="muted">Os dados ficam guardados neste navegador. Não introduzas dados bancários ou informação confidencial.</p>
+<button onclick="clearData()" style="background:#542d32;color:white">Apagar dados</button>
+</div>
+</section>
+
+<p class="muted" style="text-align:center;margin-top:35px;font-size:10px">LEANDRO SPACE · PERSONAL FINANCE</p>
+
+<script>
+const KEY="leandro_space_v1";
+let data=JSON.parse(localStorage.getItem(KEY)||'{"moves":[],"goals":[]}');
+const $=id=>document.getElementById(id);
+const euro=n=>Number(n).toLocaleString("pt-PT",{style:"currency",currency:"EUR"});
+const today=new Date().toISOString().slice(0,10);
+$("date").value=today;
+$("calendarDate").value=today;
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(data));
+render();
+}
+function tab(id,button){
+document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+$(id).classList.add("active");
+button.classList.add("active");
+}
+function safe(s){
+return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function item(m){
+return `<div class="row"><div><b>${safe(m.description)}</b><br><small>${safe(m.category)} · ${m.date}</small></div><b class="${m.type==="Receita"?"green":"red"}">${m.type==="Receita"?"+":"−"}${euro(m.amount)}</b></div>`;
+}
+function render(){
+let inc=data.moves.filter(m=>m.type==="Receita").reduce((s,m)=>s+m.amount,0);
+let exp=data.moves.filter(m=>m.type==="Despesa").reduce((s,m)=>s+m.amount,0);
+$("balance").textContent=euro(inc-exp);
+$("income").textContent=euro(inc);
+$("expenses").textContent=euro(exp);
+let sorted=[...data.moves].sort((a,b)=>b.date.localeCompare(a.date));
+$("recent").innerHTML=sorted.slice(0,5).map(item).join("")||"Ainda sem movimentos.";
+$("history").innerHTML=sorted.map(item).join("")||"Ainda sem movimentos.";
+$("calendarList").innerHTML=data.moves.filter(m=>m.date===$("calendarDate").value).map(item).join("")||"Sem movimentos nesta data.";
+$("goalList").innerHTML=data.goals.map(g=>{
+let p=Math.min(100,g.saved/g.target*100);
+return `<div class="goal"><b>${safe(g.name)}</b><p>${euro(g.saved)} / ${euro(g.target)}</p><progress value="${p}" max="100"></progress><p class="muted">${p.toFixed(0)}% concluído</p><input type="number" min="0.01" step="0.01" id="add${g.id}" placeholder="Adicionar poupança (€)"><button onclick="contribute('${g.id}')">Adicionar</button></div>`;
+}).join("")||"Ainda sem objetivos.";
+draw();
+}
+function draw(){
+let c=$("chart"),ctx=c.getContext("2d");
+ctx.clearRect(0,0,c.width,c.height);
+let groups={};
+data.moves.filter(m=>m.type==="Despesa").forEach(m=>groups[m.category]=(groups[m.category]||0)+m.amount);
+let entries=Object.entries(groups),total=entries.reduce((s,x)=>s+x[1],0);
+if(!total){$("legend").textContent="Ainda sem despesas.";return}
+let colors=["#eee","#aaa","#777","#555","#ccc","#999","#444"];
+let x=0;
+entries.forEach(([name,value],i)=>{
+let w=c.width*value/total;
+ctx.fillStyle=colors[i%colors.length];
+ctx.fillRect(x,25,w,35);
+x+=w;
+});
+$("legend").innerHTML=entries.map(([n,v])=>safe(n)+": "+euro(v)).join("<br>");
+}
+$("moveForm").onsubmit=e=>{
+e.preventDefault();
+data.moves.push({id:Date.now(),type:$("type").value,description:$("description").value,amount:Number($("amount").value),category:$("category").value,date:$("date").value});
+e.target.reset();$("date").value=today;save();
+};
+$("goalForm").onsubmit=e=>{
+e.preventDefault();
+data.goals.push({id:Date.now(),name:$("goalName").value,target:Number($("goalTarget").value),saved:0});
+e.target.reset();save();
+};
+function contribute(id){
+let g=data.goals.find(x=>String(x.id)===id);
+let v=Number($("add"+id).value);
+if(g&&v>0){g.saved+=v;save();}
+}
+$("calendarDate").onchange=render;
+function backup(){
+let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="leandro-space-backup.json";
+a.click();
+URL.revokeObjectURL(a.href);
+}
+$("restore").onchange=async e=>{
+try{
+let x=JSON.parse(await e.target.files[0].text());
+if(!Array.isArray(x.moves)||!Array.isArray(x.goals))throw Error();
+data=x;save();alert("Cópia recuperada.");
+}catch(err){alert("Ficheiro inválido.");}
+};
+async function setPin(){
+let p=$("pin").value;
+if(!/^\d{6}$/.test(p)){alert("Usa seis números.");return}
+let salt=crypto.getRandomValues(new Uint8Array(16));
+let key=await crypto.subtle.importKey("raw",new TextEncoder().encode(p),"PBKDF2",false,["deriveBits"]);
+let hash=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},key,256);
+localStorage.setItem("leandro_pin",JSON.stringify({salt:Array.from(salt),hash:Array.from(new Uint8Array(hash))}));
+$("pin").value="";
+$("pinStatus").textContent="PIN configurado.";
+}
+async function lock(){
+let saved=localStorage.getItem("leandro_pin");
+if(!saved){alert("Configura primeiro um PIN na secção Proteção.");return}
+let p=prompt("Introduz o PIN para bloquear novamente.");
+if(p===null)return;
+let s=JSON.parse(saved);
+let key=await crypto.subtle.importKey("raw",new TextEncoder().encode(p),"PBKDF2",false,["deriveBits"]);
+let hash=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new Uint8Array(s.salt),iterations:100000,hash:"SHA-256"},key,256);
+let actual=Array.from(new Uint8Array(hash));
+if(JSON.stringify(actual)===JSON.stringify(s.hash))alert("PIN confirmado. Para proteção real do dispositivo, usa o bloqueio do iPhone.");
+else alert("PIN incorreto.");
+}
+function clearData(){
+if(confirm("Apagar todos os movimentos e objetivos?")){
+data={moves:[],goals:[]};save();
+}
+}
+render();
+</script>
+</body>
+</html>
